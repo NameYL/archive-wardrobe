@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#fcfbf8">
+  <meta name="apple-mobile-web-app-title" content="ARCHIVE 衣柜">
+  <meta name="description" content="打开你的线上衣柜，从 18 件单品开始试搭，收藏灵感，记录每天想穿的造型。">
+  <meta property="og:title" content="ARCHIVE 衣柜">
+  <meta property="og:description" content="从一件单品开始，试试明天穿什么。">
+  <meta property="og:type" content="website">
+  <title>ARCHIVE 衣柜</title>
+  <link rel="icon" href="archive.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="library.mjs">
+  <link rel="modulepreload" href="ui.mjs">
+  <link rel="modulepreload" href="storage.mjs">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+  <header id="header"></header>
+  <div id="warning" role="alert" hidden></div>
+  <main id="main" tabindex="-1">
+    <div class="loading"><i class="word">Archive</i><span class="micro">正在打开衣柜…</span></div>
+    <noscript>请在浏览器中启用 JavaScript 后重新打开衣柜。</noscript>
+  </main>
+  <nav id="bottom" aria-label="主导航"></nav>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
