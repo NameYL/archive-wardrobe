@@ -1,4 +1,4 @@
-import {newLibrary, samples, editorials, categories, bodyFields, occasions, weather, itemFields, clone} from './library.mjs'
+import {newLibrary, samples, editorials, categories, bodyFields, occasions, weather, itemFields, clone} from './library.mjs?v=2'
 
 const dbName='archive-wardrobe-web-v1'
 const entry='wardrobe'
@@ -100,14 +100,28 @@ export function makeBackup(lib,photos,includeProfile=false) {
   if(!includeProfile) data.profile={}
   const images=neededPhotos(data,photos)
   validateLibrary(data,images)
-  return JSON.stringify({format:stamp,created:new Date().toISOString(),data,images})
+  return JSON.stringify({format:stamp,created:new Date().toISOString(),includesProfile:!!includeProfile,data,images})
 }
 export function readBackup(raw) {
   let obj
   try {obj=JSON.parse(raw)} catch {throw Error('无法读取，请选择 ARCHIVE 网页版导出的 JSON 备份。')}
   if(obj?.format!==stamp) throw Error('只支持 ARCHIVE 网页版备份，请核对文件。')
   const data=validateLibrary(obj.data,obj.images)
-  return {data,images:neededPhotos(data,obj.images)}
+  const includesProfile=obj.includesProfile===true || Object.keys(data.profile).length>0
+  return {data,images:neededPhotos(data,obj.images),includesProfile}
+}
+export function prepareRestore(imported,current,photos) {
+  const data=clone(imported.data), images={...imported.images}
+  if(!imported.includesProfile) {
+    data.profile=clone(current.profile)
+    const photo=data.profile.photo
+    if(photo) {
+      assert(!images[photo] || images[photo]===photos[photo])
+      images[photo]=photos[photo]
+    }
+  }
+  validateLibrary(data,images)
+  return {data,images}
 }
 function openDB() {
   return new Promise((resolve,reject)=>{

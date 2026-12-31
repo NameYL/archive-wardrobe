@@ -1,9 +1,9 @@
 import {bodyFields, categories, occasions, weather, itemFields, editorials, html as h, two, words, uid, clone,
   dayKey, newLibrary, emptyLook, visibleItems, itemById, filterItems, inLook, addPiece, removePiece, deletePiece,
-  arrange, transform, saveDraft, removeLook, toggleDay, ranked, match, advice} from './library.mjs'
-import {startStore, makeBackup, readBackup} from './storage.mjs'
-import {loadImage,importPhoto,cutout,download,poster} from './media.mjs'
-import {icon,btn,ib,primary,strip,select,field,textArea,formEnd,empty,row,formHead,formBody,filePicker,bodyPlaceholder} from './ui.mjs'
+  arrange, transform, saveDraft, removeLook, toggleDay, ranked, match, advice, swapPiece} from './library.mjs?v=2'
+import {startStore, makeBackup, readBackup, prepareRestore} from './storage.mjs?v=2'
+import {loadImage,importPhoto,cutout,download,poster} from './media.mjs?v=2'
+import {icon,btn,ib,primary,strip,select,field,textArea,formEnd,empty,row,formHead,formBody,filePicker,bodyPlaceholder} from './ui.mjs?v=2'
 
 const $ = (sel,parent=document)=>parent.querySelector(sel)
 const $$ = (sel,parent=document)=>[...parent.querySelectorAll(sel)]
@@ -309,8 +309,19 @@ function selectionTools() {
   const l=draft().layers.find(l=>l.id===ui.selected)
   if(!l) return `<span class="fine assist">${draft().mode==='body'?'平面叠图仅供参考　·　拖动单品对齐':'点选单品编辑　·　拖动位置　·　双指缩放或旋转'}</span>`
   return `<div class="selected-tools">${btn('detail',h(garment(l.id).name),'selected-name',l.id)}
+    ${btn('swap-panel',icon('swap',16)+'换一件','swap-panel',l.id)}
     ${ib('shrink','缩小','minus')}${ib('enlarge','放大','plus')}${ib('rotate','旋转 15°','rotate','','',18)}
     ${ib('front','移到最前','layers','','',18)}${ib('remove-selected','移除单品','bin','','',18)}${ib('deselect','完成调整','check')}</div>`
+}
+function swapPanel(id) {
+  const item=garment(id)
+  const others=visibleItems(lib).filter(i=>i.category===item.category && !inLook(draft(),i.id))
+  const options=others.map(i=>btn('swap-piece',`<span class="tip-photo">${shown(i)}</span>
+    <span>${h(i.name)}<small>${h([i.sample?'示例':'自有',i.color,i.size].filter(Boolean).join(' / '))}</small></span>
+    <span>替换 ${icon('swap',17)}</span>`,'tip-item',i.id,`data-replace="${id}"`)).join('')
+  openPanel('换一件'+item.category,
+    `<p class="note">替换「${h(item.name)}」，保留平铺和上身的位置、大小与角度。</p>`+
+    (options || empty('暂无可替换的同类单品','可以先去衣柜添加新的'+item.category+'，或在衣柜选项里显示示例单品。',primary('goto','去衣柜','closet'),'swap')),'SWAP')
 }
 function selectLayer(id) {
   ui.selected=id
@@ -586,7 +597,7 @@ function dataPanel() {
 function helpPanel() {
   openPanel('使用帮助',`<div class="privacy">
     <h3>01　从示例开始</h3><p>在衣柜点「试搭这套」直接打开画布。点单品下方的加号，也能逐件加入搭配。通过「衣柜选项」随时隐藏示例。</p>
-    <h3>02　试搭与上身</h3><p>拖动衣物改变位置，双指缩放或旋转。也可以选中单品，拖右下角或用下方工具。点图层能选中被压住的衣物。用「上身」预览平面叠图。</p>
+    <h3>02　试搭与上身</h3><p>拖动衣物改变位置，双指缩放或旋转。选中单品后可点「换一件」替换同类，或拖右下角调整大小。点图层能选中被压住的衣物。用「上身」预览平面叠图。</p>
     <h3>03　保存与复穿</h3><p>保存后，可在「造型」里继续编辑、另存或安排日期。导出图片只展示平铺的衣物、造型名称和场合，不含全身照与笔记。</p>
     <h3>04　灵感与反馈</h3><p>6 套原创示例按本地日期及偏好排序。可从相册导入有权使用的图片。点右上角对话图标整理反馈，复制后自己发送给邀请人。</p>
     ${row('data','备份与隐私','lock')}${row('feedback','试用反馈','speak')}</div>`,'GUIDE')
@@ -640,8 +651,12 @@ async function importBackup(file) {
   for(const data of Object.values(imported.images)) await loadImage(data)
   if(!target?.isConnected) return
   const total=imported.data
-  confirmBox('恢复这份备份？',`备份包含 ${total.items.length} 件自有单品、${total.looks.length} 套造型和 ${total.imports.length} 张个人灵感。将替换此浏览器里的全部衣柜数据，包括身体档案。建议先导出当前数据。`,
-    '确认恢复',()=>replaceData(imported.data,imported.images),true)
+  const profileNote=imported.includesProfile?'此次也会替换身体档案。':'本机身体档案将保留。'
+  confirmBox('恢复这份备份？',`备份包含 ${total.items.length} 件自有单品、${total.looks.length} 套造型和 ${total.imports.length} 张个人灵感，将替换此浏览器里的衣柜和穿搭记录。${profileNote}建议先导出当前数据。`,
+    '确认恢复',()=>{
+      const restored=prepareRestore(imported,lib,images)
+      return replaceData(restored.data,restored.images)
+    },true)
 }
 async function replaceData(data,pics) {
   if(!store) {toast('本地存储不可用，暂时无法替换数据。');return}
@@ -860,6 +875,12 @@ async function dispatch(action,id,el) {
     case 'front': raiseLayer(ui.selected,24);toast('已移到最前');break
     case 'remove-selected': togglePiece(ui.selected);break
     case 'deselect': selectLayer('');break
+    case 'swap-panel':swapPanel(id);break
+    case 'swap-piece': {
+      const old=el.dataset.replace
+      changeDraft(l=>swapPiece(lib,l,old,id))
+      closePanel();ui.selected=id;render();toast('已换成「'+garment(id).name+'」','undo','撤销');break
+    }
     case 'studio-menu':studioMenu();break
     case 'open-picker':ui.studioQuery='';ui.studioFilter='全部';picker();break
     case 'finish-picker':
@@ -877,8 +898,8 @@ async function dispatch(action,id,el) {
     case 'add-tip': {
       if(draft().layers.length>=24 && !el.dataset.replace) {toast('一套最多放 24 件');break}
       changeDraft(l=>{
-        if(el.dataset.replace) removePiece(lib,l,el.dataset.replace)
-        addPiece(lib,l,id)
+        if(el.dataset.replace) swapPiece(lib,l,el.dataset.replace,id)
+        else addPiece(lib,l,id)
       })
       closePanel();ui.selected=id;render();toast('已试搭「'+garment(id).name+'」','undo','撤销');break
     }

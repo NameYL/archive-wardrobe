@@ -89,7 +89,7 @@ export function bodyBox(item, profile={}, index=0) {
       box=pos(center,shoulder-t*.21+height*.5,height*1.46,height)
       break
     }
-    case '下装': box=pos(center,waist+l*.48,l*.93,l*1.06); break
+    case '下装': box=pos(center,waist+l*.48,l*1.22,l*1.04); break
     case '连身': box=pos(center,shoulder+t*.42+l*.4,t*1.9,t*1.24+l*.82); break
     case '鞋履': box=pos(center,ankle+l*.055,l*.55,l*.29); break
     case '包袋': box=pos(center+t*.65,waist,t*.87,t*.78); break
@@ -149,6 +149,13 @@ export function removePiece(lib,look,id) {
   look.layers=look.layers.filter(l=>l.id!==id)
   if (!look.manual) arrange(lib,look,'flat')
   if (look.layers.length===0) look.manual=false
+}
+export function swapPiece(lib,look,from,to) {
+  const layer=look.layers.find(l=>l.id===from)
+  const replacement=itemById(lib,to)
+  if(!layer || !replacement || inLook(look,to) || itemById(lib,from)?.category!==replacement.category) return false
+  layer.id=to
+  return true
 }
 export function removeLook(lib,id) {
   lib.looks = lib.looks.filter(l=>l.id!==id)

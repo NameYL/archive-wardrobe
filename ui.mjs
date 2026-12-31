@@ -1,4 +1,4 @@
-import {html} from './library.mjs'
+import {html} from './library.mjs?v=2'
 const paths={
   plus:'M12 4v16M4 12h16', minus:'M4 12h16', close:'M5 5l14 14M5 19L19 5',
   check:'M3 12l6 6L21 5', arrow:'M4 12h16M13 5l7 7-7 7', external:'M5 19L19 5M6 5h13v13',

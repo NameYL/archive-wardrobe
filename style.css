@@ -522,3 +522,17 @@ dialog[open]{animation:fade-in .15s ease-out}
 @media(max-width:760px) and (max-height:700px){
   body[data-page=studio]>#toast{top:calc(var(--top) + 89px)}
 }
+
+.swap-panel{height:40px;flex:none;font-size:13px;white-space:nowrap;color:var(--pine);margin-inline:8px}
+@media(max-width:960px){
+  .selected-name{display:none}
+  .selected-tools{justify-content:space-between;gap:0}
+  .selected-tools .icon{width:clamp(32px,10vw,42px)}
+  .swap-panel{margin-inline:0 4px;gap:5px;font-size:12px}
+}
+@media(max-width:760px) and (max-height:700px){
+  .studio-wrap{padding-bottom:7px}
+}
+@media(min-width:761px){
+  .studio-wrap{padding-bottom:22px}
+}

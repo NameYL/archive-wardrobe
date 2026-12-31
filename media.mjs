@@ -1,4 +1,4 @@
-import {itemById,dayKey} from './library.mjs'
+import {itemById,dayKey} from './library.mjs?v=2'
 
 export function loadImage(src) {
   return new Promise((resolve,reject)=>{
